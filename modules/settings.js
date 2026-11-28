@@ -221,6 +221,7 @@ function openSettingsModal() {
     syncSettingsUIFromState();
     applyCrosshairSettings();
     modal.classList.remove('hidden');
+    modal.classList.add('active');
 
     // Exit pointer lock so user can interact with settings controls
     if (typeof controls !== 'undefined' && controls && controls.isLocked) {
@@ -236,6 +237,7 @@ function closeSettingsModal() {
     if (!modal) return;
     saveGameSettings();
     modal.classList.add('hidden');
+    modal.classList.remove('active');
 
     if (typeof updatePointerLockPrompt === 'function') {
         updatePointerLockPrompt();
