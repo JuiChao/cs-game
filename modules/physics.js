@@ -861,10 +861,11 @@ function animate() {
                 baseSpread *= 5.0;
             }
         } else {
+            // 站立不动：所有枪械腰射散布减小 25% (0.6 * 0.75 = 0.45)
             if (weapon.id === 'gatling') {
-                baseSpread *= 0.6 * 0.25;
+                baseSpread *= 0.6 * 0.25 * 0.75;
             } else {
-                baseSpread *= 0.6;
+                baseSpread *= 0.6 * 0.75;
             }
         }
 
@@ -894,12 +895,20 @@ function animate() {
     currentSpread += (baseSpread - currentSpread) * 0.2;
     
     if (document.getElementById('ch-top')) {
-        let gap = currentSpread;
-        if (weapon.id === 'gatling') gap *= 0.25;
-        document.getElementById('ch-top').style.top = `calc(50% - ${gap}px - 5px)`;
-        document.getElementById('ch-bottom').style.top = `calc(50% + ${gap}px + 5px)`;
-        document.getElementById('ch-left').style.left = `calc(50% - ${gap}px - 5px)`;
-        document.getElementById('ch-right').style.left = `calc(50% + ${gap}px + 5px)`;
+        const customGap = (typeof gameSettings !== 'undefined' && gameSettings.crosshair && typeof gameSettings.crosshair.gap === 'number') 
+            ? gameSettings.crosshair.gap 
+            : 5;
+        const isDynamic = (typeof gameSettings === 'undefined' || !gameSettings.crosshair || gameSettings.crosshair.dynamic !== false);
+        let gap = customGap;
+        if (isDynamic) {
+            let dynamicSpread = currentSpread;
+            if (weapon.id === 'gatling') dynamicSpread *= 0.25;
+            gap = customGap + dynamicSpread;
+        }
+        document.getElementById('ch-top').style.top = `calc(50% - ${gap}px)`;
+        document.getElementById('ch-bottom').style.top = `calc(50% + ${gap}px)`;
+        document.getElementById('ch-left').style.left = `calc(50% - ${gap}px)`;
+        document.getElementById('ch-right').style.left = `calc(50% + ${gap}px)`;
     }
     
     // View model bobbing & ADS animation

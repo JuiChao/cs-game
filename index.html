@@ -50,6 +50,7 @@
             <div class="operator-selection">
                 <button id="start-btn" class="tactical-launch-btn" onclick="startGame()">开始匹配 (加入 T 阵营)</button>
                 <button id="range-btn" class="tactical-sub-btn" onclick="startShootingRange()">进入靶场 (Shooting Range)</button>
+                <button id="settings-btn" class="tactical-sub-btn settings-entry-btn" onclick="openSettingsModal()"><span class="btn-icon">⚙</span> 战术设置 (Settings)</button>
             </div>
 
             <!-- Game Mode Selector -->
@@ -193,6 +194,214 @@
         <button class="deploy-btn glass-btn" onclick="closeBuyMenu()">关闭菜单<span class="key-hint"> (按 B)</span></button>
     </div>
 
+    <!-- Tactical Settings & Crosshair Customizer Modal -->
+    <div id="settings-modal" class="screen hidden glass-panel settings-modal-overlay">
+        <div class="settings-modal-card">
+            <div class="settings-header">
+                <div class="settings-title-group">
+                    <span class="settings-badge">CONFIG PROTOCOL</span>
+                    <h2>战术系统设置 <span class="highlight">TACTICAL SETTINGS</span></h2>
+                </div>
+                <button class="settings-close-x" onclick="closeSettingsModal()" title="关闭 [Esc]">×</button>
+            </div>
+
+            <!-- Tab Navigation -->
+            <div class="settings-tabs">
+                <button class="settings-tab-btn active" data-tab="crosshair">🎯 准星自定义</button>
+                <button class="settings-tab-btn" data-tab="controls">🕹️ 控制与操作</button>
+                <button class="settings-tab-btn" data-tab="audio-visual">🔊 音效与视效</button>
+            </div>
+
+            <div class="settings-modal-body">
+                <!-- Tab Pane: Crosshair -->
+                <div class="settings-tab-pane active" data-pane="crosshair">
+                    <div class="settings-grid-crosshair">
+                        <!-- Left Column: Real-Time Preview & Quick Presets -->
+                        <div class="settings-preview-col">
+                            <div class="settings-preview-card">
+                                <div class="settings-card-label">准星实时预览 / REALTIME PREVIEW</div>
+                                <div id="crosshair-preview-box">
+                                    <div class="crosshair-preview-grid"></div>
+                                    <div class="crosshair-preview-ring outer"></div>
+                                    <div class="crosshair-preview-ring inner"></div>
+                                    <div id="ch-preview-container">
+                                        <div id="ch-prev-top" class="ch-preview-line ch-prev-vert"></div>
+                                        <div id="ch-prev-bottom" class="ch-preview-line ch-prev-vert"></div>
+                                        <div id="ch-prev-left" class="ch-preview-line ch-prev-horiz"></div>
+                                        <div id="ch-prev-right" class="ch-preview-line ch-prev-horiz"></div>
+                                        <div id="ch-prev-dot"></div>
+                                        <div id="ch-prev-circle"></div>
+                                    </div>
+                                </div>
+                                <div class="preview-target-tip">瞄准准星在暗色和高对比度环境均具备极佳辨识度</div>
+                            </div>
+
+                            <div class="settings-field-group">
+                                <label class="settings-label">准星样式 / Style</label>
+                                <div class="ch-style-group">
+                                    <button class="ch-style-btn active" data-style="cross">经典十字</button>
+                                    <button class="ch-style-btn" data-style="dot">单瞄点</button>
+                                    <button class="ch-style-btn" data-style="t">T 型准星</button>
+                                    <button class="ch-style-btn" data-style="circle">圆环十字</button>
+                                </div>
+                            </div>
+
+                            <div class="settings-field-group">
+                                <label class="settings-label">准星颜色 / Color</label>
+                                <div class="ch-color-palette">
+                                    <button class="ch-color-preset" data-color="#00f0ff" style="--c:#00f0ff;" title="霓虹青"></button>
+                                    <button class="ch-color-preset" data-color="#00ff66" style="--c:#00ff66;" title="荧光绿"></button>
+                                    <button class="ch-color-preset" data-color="#ffee00" style="--c:#ffee00;" title="活力黄"></button>
+                                    <button class="ch-color-preset" data-color="#ff3333" style="--c:#ff3333;" title="警示红"></button>
+                                    <button class="ch-color-preset" data-color="#ffffff" style="--c:#ffffff;" title="纯净白"></button>
+                                    <button class="ch-color-preset" data-color="#d000ff" style="--c:#d000ff;" title="霓虹紫"></button>
+                                    <label class="ch-color-picker-wrapper" title="自定义调色盘">
+                                        <input type="color" id="setting-ch-color" value="#00f0ff">
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Column: Numeric Geometry Sliders & Toggles -->
+                        <div class="settings-sliders-col">
+                            <div class="settings-slider-item">
+                                <div class="slider-header">
+                                    <span class="slider-title">准星长度 (Length)</span>
+                                    <span id="val-ch-length" class="slider-val">10px</span>
+                                </div>
+                                <input type="range" id="setting-ch-length" min="4" max="30" step="1" value="10">
+                            </div>
+
+                            <div class="settings-slider-item">
+                                <div class="slider-header">
+                                    <span class="slider-title">准星粗细 (Thickness)</span>
+                                    <span id="val-ch-thickness" class="slider-val">2px</span>
+                                </div>
+                                <input type="range" id="setting-ch-thickness" min="1" max="8" step="1" value="2">
+                            </div>
+
+                            <div class="settings-slider-item">
+                                <div class="slider-header">
+                                    <span class="slider-title">中心间隙 (Center Gap)</span>
+                                    <span id="val-ch-gap" class="slider-val">5px</span>
+                                </div>
+                                <input type="range" id="setting-ch-gap" min="0" max="25" step="1" value="5">
+                            </div>
+
+                            <div class="settings-slider-item">
+                                <div class="slider-header">
+                                    <span class="slider-title">不透明度 (Opacity)</span>
+                                    <span id="val-ch-opacity" class="slider-val">95%</span>
+                                </div>
+                                <input type="range" id="setting-ch-opacity" min="20" max="100" step="5" value="95">
+                            </div>
+
+                            <div class="settings-slider-item">
+                                <div class="slider-header">
+                                    <span class="slider-title">中心瞄点尺寸 (Dot Size)</span>
+                                    <span id="val-ch-dotsize" class="slider-val">3px</span>
+                                </div>
+                                <input type="range" id="setting-ch-dotsize" min="1" max="8" step="1" value="3">
+                            </div>
+
+                            <div class="settings-toggles-grid">
+                                <label class="settings-toggle-card">
+                                    <input type="checkbox" id="setting-ch-dot" checked>
+                                    <span class="toggle-switch"></span>
+                                    <span class="toggle-title">中心瞄点 (Dot)</span>
+                                </label>
+                                <label class="settings-toggle-card">
+                                    <input type="checkbox" id="setting-ch-outline" checked>
+                                    <span class="toggle-switch"></span>
+                                    <span class="toggle-title">黑色轮廓描边 (Outline)</span>
+                                </label>
+                                <label class="settings-toggle-card">
+                                    <input type="checkbox" id="setting-ch-dynamic" checked>
+                                    <span class="toggle-switch"></span>
+                                    <span class="toggle-title">动态散布后坐扩散 (Dynamic)</span>
+                                </label>
+                            </div>
+
+                            <div class="settings-action-row">
+                                <button class="settings-btn-secondary" onclick="resetCrosshairSettings()">↺ 恢复准星默认</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab Pane: Controls -->
+                <div class="settings-tab-pane" data-pane="controls">
+                    <div class="settings-controls-list">
+                        <div class="settings-slider-item">
+                            <div class="slider-header">
+                                <span class="slider-title">鼠标瞄准灵敏度 (Mouse Sensitivity)</span>
+                                <span id="val-ctl-sens" class="slider-val">1.00x</span>
+                            </div>
+                            <input type="range" id="setting-ctl-sens" min="0.1" max="3.0" step="0.05" value="1.0">
+                            <div class="slider-desc">调节第一人称视角的鼠标基础转动速度</div>
+                        </div>
+
+                        <div class="settings-slider-item">
+                            <div class="slider-header">
+                                <span class="slider-title">开镜瞄准灵敏度比例 (ADS Sensitivity Ratio)</span>
+                                <span id="val-ctl-adssens" class="slider-val">0.80x</span>
+                            </div>
+                            <input type="range" id="setting-ctl-adssens" min="0.2" max="1.5" step="0.05" value="0.8">
+                            <div class="slider-desc">右键开镜时的微调转速，推荐 0.7x ~ 0.9x 获得极致爆头精度</div>
+                        </div>
+
+                        <div class="settings-toggles-grid">
+                            <label class="settings-toggle-card">
+                                <input type="checkbox" id="setting-ctl-inverty">
+                                <span class="toggle-switch"></span>
+                                <span class="toggle-title">垂直视角反转 (Invert Y-Axis)</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab Pane: Audio & Visual -->
+                <div class="settings-tab-pane" data-pane="audio-visual">
+                    <div class="settings-controls-list">
+                        <div class="settings-slider-item">
+                            <div class="slider-header">
+                                <span class="slider-title">主音量 (Master Volume)</span>
+                                <span id="val-aud-vol" class="slider-val">100%</span>
+                            </div>
+                            <input type="range" id="setting-aud-vol" min="0" max="100" step="5" value="100">
+                        </div>
+
+                        <div class="settings-slider-item">
+                            <div class="slider-header">
+                                <span class="slider-title">伤害跳字不透明度 (Damage Number Opacity)</span>
+                                <span id="val-vis-dmg-opacity" class="slider-val">55%</span>
+                            </div>
+                            <input type="range" id="setting-vis-dmg-opacity" min="20" max="100" step="5" value="55">
+                            <div class="slider-desc">调节命中敌人时弹跳的伤害数字透明度，避免遮挡视野</div>
+                        </div>
+
+                        <div class="settings-toggles-grid">
+                            <label class="settings-toggle-card">
+                                <input type="checkbox" id="setting-vis-dmg" checked>
+                                <span class="toggle-switch"></span>
+                                <span class="toggle-title">显示伤害跳字 (Damage Float Numbers)</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="settings-footer">
+                <div class="settings-hotkey-hint">快捷键提示：游戏中按 <span class="key-tag">O</span> 或 <span class="key-tag">Esc</span> 随时打开/关闭设置</div>
+                <div class="settings-footer-btns">
+                    <button class="settings-btn-secondary" onclick="resetAllSettings()">恢复全部默认</button>
+                    <button class="settings-btn-primary" onclick="closeSettingsModal()">保存并关闭 (Close)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Game UI & 3D Canvas Container -->
     <div id="game-screen" class="screen">
         <div id="canvas-container"></div>
@@ -202,7 +411,9 @@
             <div id="ch-left" class="ch-line"></div>
             <div id="ch-right" class="ch-line"></div>
             <div id="ch-dot"></div>
+            <div id="ch-circle"></div>
         </div>
+        <button id="in-game-settings-btn" class="in-game-gear-btn" onclick="openSettingsModal()" title="设置 / 自定义准星 [按 O]">⚙</button>
         
         <div id="damage-numbers"></div>
 
@@ -258,6 +469,7 @@
             </div>
             
             <div id="controls-hint" style="position: absolute; top: 270px; left: 20px; z-index: 20; color: rgba(255,255,255,0.7); font-size: 12px; font-family: monospace; pointer-events: none;">
+                [O] 设置/准星自定义<br>
                 [B] 购买菜单<br>
                 [T] 瞄准镜选择<br>
                 [U] 脱离卡死 (Unstuck)<br>
@@ -514,6 +726,7 @@
     <script src="modules/zombie-gear.js"></script>
     <script src="modules/game-modes.js"></script>
     <script src="modules/shop.js"></script>
+    <script src="modules/settings.js"></script>
     <script src="modules/scene.js"></script>
     <script src="modules/navmesh.js"></script>
     <script src="modules/map.js"></script>

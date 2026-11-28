@@ -221,9 +221,13 @@ function init3DGame() {
                         if (!scope.isLocked) return;
                         const movementX = event.movementX || event.mozMovementX || event.webkitMovementX || 0;
                         const movementY = event.movementY || event.mozMovementY || event.webkitMovementY || 0;
+                        const sens = (typeof gameSettings !== 'undefined' && gameSettings.controls && typeof gameSettings.controls.mouseSensitivity === 'number') ? gameSettings.controls.mouseSensitivity : 1.0;
+                        const adsRatio = (typeof playerState !== 'undefined' && playerState && playerState.isAds && typeof gameSettings !== 'undefined' && gameSettings.controls && typeof gameSettings.controls.adsSensitivityRatio === 'number') ? gameSettings.controls.adsSensitivityRatio : 1.0;
+                        const invertY = (typeof gameSettings !== 'undefined' && gameSettings.controls && gameSettings.controls.invertY) ? -1 : 1;
+                        const totalSens = 0.002 * sens * adsRatio;
                         _euler.setFromQuaternion(cam.quaternion);
-                        _euler.y -= movementX * 0.002;
-                        _euler.x -= movementY * 0.002;
+                        _euler.y -= movementX * totalSens;
+                        _euler.x -= movementY * totalSens * invertY;
                         _euler.x = Math.max(_PI_2 - scope.maxPolarAngle, Math.min(_PI_2 - scope.minPolarAngle, _euler.x));
                         cam.quaternion.setFromEuler(_euler);
                         scope.dispatchEvent({ type: 'change' });
@@ -296,11 +300,13 @@ function init3DGame() {
             const mainMenu = document.getElementById('main-menu');
             const resultScreen = document.getElementById('result-screen');
             const mortarMap = document.getElementById('mortar-map-overlay');
+            const settingsModal = document.getElementById('settings-modal');
             const isMenuOpen = (buyMenu && !buyMenu.classList.contains('hidden')) ||
                                (scopePanel && !scopePanel.classList.contains('hidden')) ||
                                (mainMenu && mainMenu.classList.contains('active')) ||
                                (resultScreen && !resultScreen.classList.contains('hidden')) ||
-                               (mortarMap && !mortarMap.classList.contains('hidden'));
+                               (mortarMap && !mortarMap.classList.contains('hidden')) ||
+                               (settingsModal && !settingsModal.classList.contains('hidden'));
             if (!isMenuOpen && controls && !controls.isLocked && !document.pointerLockElement) {
                 prompt.classList.remove('hidden');
             } else {

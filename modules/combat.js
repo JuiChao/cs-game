@@ -464,11 +464,17 @@ function handleShooting(initialClick = false, isRelease = false) {
         // Add spread
         let actualSpread = (currentSpread + 5) / 500;
         const hasLight = (playerState.bulletType === 'light' || (playerState.bulletStacking && playerState.bulletTypes && playerState.bulletTypes.includes('light')));
+        const isStationaryGround = playerState.isOnGround && !moveForward && !moveBackward && !moveLeft && !moveRight;
         if (playerState.isAds) {
             actualSpread = 0;
-        } else if (hasLight) {
-            const hipMult = (BULLET_TYPES.light && typeof BULLET_TYPES.light.hipSpreadMult === 'number') ? BULLET_TYPES.light.hipSpreadMult : 0.50;
-            actualSpread *= hipMult;
+        } else {
+            if (isStationaryGround) {
+                actualSpread *= 0.75; // 所有枪械站立不动腰射散布减小 25%
+            }
+            if (hasLight) {
+                const hipMult = (BULLET_TYPES.light && typeof BULLET_TYPES.light.hipSpreadMult === 'number') ? BULLET_TYPES.light.hipSpreadMult : 0.50;
+                actualSpread *= hipMult;
+            }
         }
         let theta, r;
         if (weapon.id === 'shotgun') {

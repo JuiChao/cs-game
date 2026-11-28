@@ -242,11 +242,22 @@ function cheatAddCurrencyAndScore() {
 document.addEventListener('keydown', (e) => {
     if (!controls || (!controls.isLocked && !isPlayerControlActive())) {
         if (e.code === 'Escape') {
+            const _settingsEl = document.getElementById('settings-modal');
+            if (_settingsEl && !_settingsEl.classList.contains('hidden')) {
+                closeSettingsModal();
+                return;
+            }
             const _buyMenuEl = document.getElementById('buy-menu');
             if (_buyMenuEl && !_buyMenuEl.classList.contains('hidden')) closeBuyMenu();
             const _scopeEl = document.getElementById('scope-panel');
             if (_scopeEl && !_scopeEl.classList.contains('hidden')) toggleScopePanel();
             if (typeof mortarMapOpen !== 'undefined' && mortarMapOpen && typeof closeMortarMap === 'function') closeMortarMap();
+            return;
+        }
+        if (e.code === 'KeyO') {
+            if (typeof toggleSettingsModal === 'function') {
+                toggleSettingsModal();
+            }
             return;
         }
         if (mortarMapOpen) return;
@@ -356,7 +367,17 @@ document.addEventListener('keydown', (e) => {
                     toggleFireMode();
                 }
                 break;
+            case 'KeyO':
+                if (typeof toggleSettingsModal === 'function') {
+                    toggleSettingsModal();
+                }
+                break;
             case 'Escape': {
+                const _settingsEl = document.getElementById('settings-modal');
+                if (_settingsEl && !_settingsEl.classList.contains('hidden')) {
+                    closeSettingsModal();
+                    break;
+                }
                 const _buyMenuEl = document.getElementById('buy-menu');
                 if (_buyMenuEl && !_buyMenuEl.classList.contains('hidden')) closeBuyMenu();
                 const _scopeEl = document.getElementById('scope-panel');
@@ -448,10 +469,12 @@ document.addEventListener('mousemove', (e) => {
     const scopePanel = document.getElementById('scope-panel');
     const mainMenu = document.getElementById('main-menu');
     const resultScreen = document.getElementById('result-screen');
+    const settingsModal = document.getElementById('settings-modal');
     if ((buyMenu && !buyMenu.classList.contains('hidden')) ||
         (scopePanel && !scopePanel.classList.contains('hidden')) ||
         (mainMenu && mainMenu.classList.contains('active')) ||
-        (resultScreen && !resultScreen.classList.contains('hidden'))) {
+        (resultScreen && !resultScreen.classList.contains('hidden')) ||
+        (settingsModal && !settingsModal.classList.contains('hidden'))) {
         _lastFallbackMouseX = e.clientX;
         _lastFallbackMouseY = e.clientY;
         return;
@@ -464,9 +487,14 @@ document.addEventListener('mousemove', (e) => {
         const movementY = (typeof e.movementY === 'number' && e.movementY !== 0) ? e.movementY : (_lastFallbackMouseY !== null ? e.clientY - _lastFallbackMouseY : 0);
 
         if (Math.abs(movementX) < 400 && Math.abs(movementY) < 400) {
+            const sens = (typeof gameSettings !== 'undefined' && gameSettings.controls && typeof gameSettings.controls.mouseSensitivity === 'number') ? gameSettings.controls.mouseSensitivity : 1.0;
+            const adsRatio = (typeof playerState !== 'undefined' && playerState && playerState.isAds && typeof gameSettings !== 'undefined' && gameSettings.controls && typeof gameSettings.controls.adsSensitivityRatio === 'number') ? gameSettings.controls.adsSensitivityRatio : 1.0;
+            const invertY = (typeof gameSettings !== 'undefined' && gameSettings.controls && gameSettings.controls.invertY) ? -1 : 1;
+            const totalSens = 0.002 * sens * adsRatio;
+
             _fallbackAimEuler.setFromQuaternion(camera.quaternion);
-            _fallbackAimEuler.y -= movementX * 0.002;
-            _fallbackAimEuler.x -= movementY * 0.002;
+            _fallbackAimEuler.y -= movementX * totalSens;
+            _fallbackAimEuler.x -= movementY * totalSens * invertY;
             const _PI_2 = Math.PI / 2;
             _fallbackAimEuler.x = Math.max(-_PI_2 + 0.01, Math.min(_PI_2 - 0.01, _fallbackAimEuler.x));
             camera.quaternion.setFromEuler(_fallbackAimEuler);
