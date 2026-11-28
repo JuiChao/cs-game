@@ -85,7 +85,11 @@ let playerState = {
     freezeBulletHits: 0,
     cryoHits: 0,
     cryoDamageTimer: 0,
-    cryoDecayTimer: 0
+    cryoDecayTimer: 0,
+    bowCharging: false,
+    bowChargeProgress: 0,
+    bowFullDrawSoundPlayed: false,
+    pendingBowCharge: null
 };
 
 try {

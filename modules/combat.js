@@ -112,7 +112,24 @@ function handleShooting(initialClick = false, isRelease = false) {
         requiredCooldown /= 1.30; // 双发扳机单发模式射速提升30% (冷却时间 / 1.3)
     }
 
-    if (!burstShotDue && frameCount - playerState.lastShot < requiredCooldown) return;
+    if (!burstShotDue && !(weapon.id === 'compoundBow' && isRelease) && frameCount - playerState.lastShot < requiredCooldown) return;
+
+    // 复合弓: 按住左键蓄力拉弦，松开左键射出箭矢
+    if (weapon.id === 'compoundBow' && !isRelease) {
+        let bowAmmo = inventory.currentSlot === 1 ? ammoState.primary : null;
+        if (bowAmmo && bowAmmo.clip <= 0) {
+            if (initialClick) playEmptyClick();
+            if (initialClick && bowAmmo.reserve > 0) handleReload();
+            return;
+        }
+        if (initialClick && !playerState.bowCharging) {
+            playerState.bowCharging = true;
+            playerState.bowChargeProgress = 0;
+            playerState.bowFullDrawSoundPlayed = false;
+            if (typeof playBowDrawSound === 'function') playBowDrawSound();
+        }
+        return;
+    }
 
     let currentAmmo = inventory.currentSlot === 1 ? ammoState.primary : (inventory.currentSlot === 2 ? ammoState.secondary : (inventory.currentSlot === 4 ? ammoState.grenade : null));
     
@@ -518,10 +535,22 @@ function handleShooting(initialClick = false, isRelease = false) {
         }
 
         let shooterInfo = { team: playerState.team, isPlayer: true, bulletType: effBt, bulletTypes: effBts };
+        if (weapon.id === 'compoundBow') {
+            const bowCharge = (typeof playerState.pendingBowCharge === 'number') ? Math.min(1, Math.max(0, playerState.pendingBowCharge)) : 1.0;
+            const isFullDraw = bowCharge >= 0.999;
+            shooterInfo.bowCharge = bowCharge;
+            shooterInfo.bowFullDraw = isFullDraw;
+            shooterInfo.bowDamageMult = isFullDraw ? 1.0 : 0.5;
+            shooterInfo.bowSpeed = isFullDraw ? 380.0 : (110.0 + 70.0 * bowCharge);
+            shooterInfo.bowDropMult = isFullDraw ? 0.35 : (4.0 - 1.8 * bowCharge);
+        }
         if (isDualBullet && weapon.id !== 'shotgun' && weapon.id !== 'compoundBow') {
             shooterInfo.divergenceSide = (i === 0 ? 1 : -1);
         }
         createBullet(start, dir, weapon, shooterInfo);
+    }
+    if (weapon.id === 'compoundBow') {
+        playerState.pendingBowCharge = null;
     }
 
     // 枪声: 每次扳机播放一次
@@ -1086,9 +1115,21 @@ function handleTriggerRelease(wasShooting = undefined) {
     if (playerState.isSpectating || playerState.isControllingDrone || playerState.isFrozen) return;
     if (isReloading) return;
     if (!controls || (!controls.isLocked && !isPlayerControlActive())) return;
+    const weapon = getCurrentWeapon();
+    if (weapon && weapon.id === 'compoundBow' && playerState.bowCharging) {
+        const charge = Math.min(1, Math.max(0, playerState.bowChargeProgress || 0));
+        playerState.bowCharging = false;
+        playerState.bowChargeProgress = 0;
+        playerState.bowFullDrawSoundPlayed = false;
+        if (wasShooting === false) return;
+        let currentAmmo = inventory.currentSlot === 1 ? ammoState.primary : null;
+        if (!currentAmmo || currentAmmo.clip <= 0) return;
+        playerState.pendingBowCharge = charge;
+        handleShooting(true, true);
+        return;
+    }
     const hasBT = Boolean(playerState.hasBinaryTrigger || (typeof binaryTriggerPurchased !== 'undefined' && binaryTriggerPurchased));
     if (!hasBT) return;
-    const weapon = getCurrentWeapon();
     if (!weapon || (typeof NON_FIREARM_IDS !== 'undefined' && NON_FIREARM_IDS.includes(weapon.id))) return;
     const currentFireMode = (typeof getWeaponFireMode === 'function') ? getWeaponFireMode(weapon) : 'multi';
     if (currentFireMode !== 'single') {

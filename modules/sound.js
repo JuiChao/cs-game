@@ -368,6 +368,46 @@ function playHitMarkerSound(isHeadshot = false) {
     } catch (e) {}
 }
 
+// 复合弓拉弦蓄力音（极轻微弦张力声）
+function playBowDrawSound() {
+    if (!soundSystemReady || !sndCtx) return;
+    if (sndCtx.state === 'suspended') sndCtx.resume();
+    try {
+        const now = sndCtx.currentTime;
+        const osc = sndCtx.createOscillator();
+        const gain = sndCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.linearRampToValueAtTime(220, now + 0.35);
+        gain.gain.setValueAtTime(0.025, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.connect(gain);
+        gain.connect(sndCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.36);
+    } catch (e) {}
+}
+
+// 复合弓满蓄力提示音（清脆轻响，提示已拉到最满）
+function playBowFullDrawSound() {
+    if (!soundSystemReady || !sndCtx) return;
+    if (sndCtx.state === 'suspended') sndCtx.resume();
+    try {
+        const now = sndCtx.currentTime;
+        const osc = sndCtx.createOscillator();
+        const gain = sndCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1450, now);
+        osc.frequency.exponentialRampToValueAtTime(980, now + 0.03);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+        osc.connect(gain);
+        gain.connect(sndCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.04);
+    } catch (e) {}
+}
+
 // 首次用户交互时初始化（浏览器自动播放策略）
 (function () {
     const unlock = () => {

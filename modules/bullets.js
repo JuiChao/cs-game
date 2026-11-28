@@ -497,7 +497,12 @@ function createBullet(start, direction, weapon, shooterInfo) {
         distance: 0,
         maxDistance: weapon.range,
         hitRadius: isGatling ? 3.5 : 2.0,
-        divergenceSide: shooterInfo.divergenceSide || 0
+        divergenceSide: shooterInfo.divergenceSide || 0,
+        bowCharge: shooterInfo.bowCharge,
+        bowFullDraw: shooterInfo.bowFullDraw,
+        bowDamageMult: shooterInfo.bowDamageMult,
+        bowSpeed: shooterInfo.bowSpeed,
+        bowDropMult: shooterInfo.bowDropMult
     });
 }
 
@@ -761,7 +766,7 @@ function updateBullets(delta) {
         } else if (b.weapon && b.weapon.id === 'deagle') {
             speed = 685.546875; // deagle
         } else if (b.weapon && b.weapon.id === 'compoundBow') {
-            speed = 260.0; // 复合弓箭矢飞行速度稍慢
+            speed = (typeof b.bowSpeed === 'number') ? b.bowSpeed : 260.0; // 复合弓箭矢飞行速度随蓄力变化
         }
 
         if (hasBulletType(b, 'tracking')) speed *= 0.135; // 追踪子弹: 基础速度的13.5%（原10%，+35%）
@@ -847,7 +852,8 @@ function updateBullets(delta) {
         // Bullet drop: parabolic downward curve based on weapon drop rate (accumulates over distance)
         if (b.weapon && b.weapon.dropRate) {
             if (b.dropAccum === undefined) b.dropAccum = 0;
-            b.dropAccum += b.weapon.dropRate * moveDist;
+            const dropMult = (typeof b.bowDropMult === 'number') ? b.bowDropMult : 1.0;
+            b.dropAccum += b.weapon.dropRate * dropMult * moveDist;
             b.direction.y -= b.dropAccum;
             b.direction.normalize();
             b.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1), b.direction);
@@ -888,6 +894,7 @@ function updateBullets(delta) {
         
         if (hitPlayer) {
             let dmg = b.weapon.damage * 0.75;
+            if (typeof b.bowDamageMult === 'number') dmg *= b.bowDamageMult;
             if (hasBulletType(b, 'tracking')) dmg *= 0.50;
                 if (hasBulletType(b, 'light')) dmg *= 0.70;
             if (hasBulletType(b, 'dual')) dmg *= 0.65;
@@ -984,6 +991,7 @@ function updateBullets(delta) {
             }
             if (radiusHitBot) {
                 let dmg = b.weapon.damage;
+                if (typeof b.bowDamageMult === 'number') dmg *= b.bowDamageMult;
                 if (hasBulletType(b, 'tracking')) dmg *= 0.50;
                 if (hasBulletType(b, 'light')) {
                     if (b.weapon.id === 'sniper') dmg = 48; // AWP+轻型: 身体每发固定48
@@ -1095,6 +1103,7 @@ function updateBullets(delta) {
             
             if (hitRangeTarget) {
                 let dmg = b.weapon.damage;
+                if (typeof b.bowDamageMult === 'number') dmg *= b.bowDamageMult;
                 if (hasBulletType(b, 'tracking')) dmg *= 0.50;
                 if (hasBulletType(b, 'light')) {
                     if (b.weapon.id === 'sniper') dmg = 48; // AWP+轻型: 身体每发固定48
@@ -1152,6 +1161,7 @@ function updateBullets(delta) {
             
             if (hitBot && hitBot.team !== b.shooter.team) {
                 let dmg = b.weapon.damage;
+                if (typeof b.bowDamageMult === 'number') dmg *= b.bowDamageMult;
                 if (hasBulletType(b, 'tracking')) dmg *= 0.50;
                 if (hasBulletType(b, 'light')) {
                     if (b.weapon.id === 'sniper') dmg = 48; // AWP+轻型: 身体每发固定48
@@ -1230,13 +1240,16 @@ function updateBullets(delta) {
 
                 if (hitBot.hp <= 0) killBot(hitIndex, b.shooter.team, b.weapon.id, !!b.shooter.isPlayer, b.shooter.isPlayer ? null : b.shooter);
             } else if (hitDrone && hitDrone.team !== b.shooter.team) {
-                hitDrone.hp -= b.weapon.damage;
+                let droneDmg = b.weapon.damage;
+                if (typeof b.bowDamageMult === 'number') droneDmg *= b.bowDamageMult;
+                hitDrone.hp -= droneDmg;
                 createHitEffect(hit.point, false, b.weapon.id);
                 if (hitDrone.hp <= 0) destroyDrone(hitDrone, false);
             } else if (!hitBot && !hitDrone) {
                 createHitEffect(hit.point, true, b.weapon.id); // Wall hit
                 if (hasBulletType(b, 'proximity')) {
                     let explosionDmg = b.weapon.damage * 0.75;
+                    if (typeof b.bowDamageMult === 'number') explosionDmg *= b.bowDamageMult;
                     createExplosionEffect(hit.point);
                     for (let j = 0; j < bots.length; j++) {
                         let bot = bots[j];

@@ -1111,6 +1111,52 @@ h1, h2, h3, h4 {
     100% { transform: scale(1); }
 }
 
+#bow-charge-container {
+    position: fixed;
+    top: calc(50% + 26px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: var(--z-crosshair, 48);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    pointer-events: none;
+}
+
+#bow-charge-bar {
+    width: 72px;
+    height: 5px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+#bow-charge-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #38bdf8, #22c55e);
+    transition: background 0.12s ease;
+}
+
+#bow-charge-container.full-draw #bow-charge-fill {
+    background: linear-gradient(90deg, #facc15, #00f0ff);
+    box-shadow: 0 0 8px rgba(0, 240, 255, 0.85);
+}
+
+#bow-charge-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: rgba(226, 232, 240, 0.9);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+#bow-charge-container.full-draw #bow-charge-label {
+    color: #00f0ff;
+}
+
 /* ==========================================================================
    FLOATING DAMAGE NUMBERS & DAMAGE VIGNETTE
    ========================================================================== */

@@ -2,6 +2,11 @@
 
 function openBuyMenu() {
     if (!roundActive) return;
+    if (typeof playerState !== 'undefined' && playerState) {
+        playerState.bowCharging = false;
+        playerState.bowChargeProgress = 0;
+        playerState.bowFullDrawSoundPlayed = false;
+    }
     if (typeof mortarMapOpen !== 'undefined' && mortarMapOpen) return;
     if (!playerState.isControllingDrone) {
         if (typeof isShootingRange !== 'undefined' && isShootingRange) {

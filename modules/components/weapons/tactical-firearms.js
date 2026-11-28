@@ -732,33 +732,39 @@
 
         // 4. Limbs
         const upperLimb = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.24, 0.025), carbonMat);
+        upperLimb.name = 'bowUpperLimb';
         upperLimb.position.set(0, 0.28, 0.01);
         upperLimb.rotation.x = 0.35;
         bowGroup.add(upperLimb);
 
         const lowerLimb = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.24, 0.025), carbonMat);
+        lowerLimb.name = 'bowLowerLimb';
         lowerLimb.position.set(0, -0.28, 0.01);
         lowerLimb.rotation.x = -0.35;
         bowGroup.add(lowerLimb);
 
         // 5. Cams & Pulleys
         const upperCam = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.016, 16), camMat);
+        upperCam.name = 'bowUpperCam';
         upperCam.rotation.z = Math.PI / 2;
         upperCam.position.set(0, 0.38, -0.04);
         bowGroup.add(upperCam);
 
         const lowerCam = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.016, 16), camMat);
+        lowerCam.name = 'bowLowerCam';
         lowerCam.rotation.z = Math.PI / 2;
         lowerCam.position.set(0, -0.38, -0.04);
         bowGroup.add(lowerCam);
 
         // 6. High-Tension Bowstring
         const upperString = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.39, 6), stringMat);
+        upperString.name = 'bowUpperString';
         upperString.position.set(0, 0.19, 0.08);
         upperString.rotation.x = -0.32;
         bowGroup.add(upperString);
 
         const lowerString = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.39, 6), stringMat);
+        lowerString.name = 'bowLowerString';
         lowerString.position.set(0, -0.19, 0.08);
         lowerString.rotation.x = 0.32;
         bowGroup.add(lowerString);

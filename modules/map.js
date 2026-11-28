@@ -673,6 +673,10 @@ function resetRound() {
         playerState.binaryReleaseDueFrame = 0;
         playerState.binaryTriggerPressed = false;
         playerState.isAds = false;
+        playerState.bowCharging = false;
+        playerState.bowChargeProgress = 0;
+        playerState.bowFullDrawSoundPlayed = false;
+        playerState.pendingBowCharge = null;
         if (typeof binaryTriggerPurchased !== 'undefined') {
             playerState.hasBinaryTrigger = Boolean(binaryTriggerPurchased);
         }

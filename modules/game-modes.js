@@ -619,6 +619,9 @@ function switchWeapon(slot) {
     playerState.burstQueue = 0; // 切枪中断三连发
     playerState.binaryReleaseDueFrame = 0;
     playerState.binaryTriggerPressed = false;
+    playerState.bowCharging = false;
+    playerState.bowChargeProgress = 0;
+    playerState.bowFullDrawSoundPlayed = false;
 
     if (playerState.isAds && camera) {
         camera.fov = 75;
@@ -661,6 +664,9 @@ function handleReload() {
     playerState.binaryReleaseDueFrame = 0;
     playerState.binaryTriggerPressed = false;
     playerState.an94BurstCount = 0;
+    playerState.bowCharging = false;
+    playerState.bowChargeProgress = 0;
+    playerState.bowFullDrawSoundPlayed = false;
     showKillFeed(`正在换弹...`); // Reusing kill feed for HUD message
 
     // CS换弹音效序列: 退弹匣 -> 插弹匣 -> 拉栓

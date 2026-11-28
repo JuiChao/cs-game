@@ -1044,6 +1044,120 @@ function animate() {
                 barrelGroup.rotation.z += (playerState.gatlingBarrelSpin || 0) * delta;
             }
         }
+
+        // 复合弓蓄力拉弦与3D动画更新
+        const bowChargeContainer = document.getElementById('bow-charge-container');
+        const bowChargeFill = document.getElementById('bow-charge-fill');
+        const bowChargeLabel = document.getElementById('bow-charge-label');
+        const bowAdsOverlays = [
+            document.getElementById('scope-overlay'),
+            document.getElementById('mag-scope-overlay'),
+            document.getElementById('red-dot-sight'),
+            document.getElementById('holo-sight')
+        ];
+        if (w && w.id === 'compoundBow') {
+            const BOW_FULL_DRAW_TIME = 0.90; // 拉弓拉满速度减少 50% (0.45s -> 0.90s)
+            const adsSpeedMult = playerState.isAds ? 0.5 : 1.0; // 开镜时拉满速度减少 50%
+            if (playerState.bowCharging && isShooting && !isReloading && !playerState.isSpectating && !playerState.isFrozen) {
+                playerState.bowChargeProgress = Math.min(1, (playerState.bowChargeProgress || 0) + (delta / BOW_FULL_DRAW_TIME) * adsSpeedMult);
+                if (playerState.bowChargeProgress >= 1 && !playerState.bowFullDrawSoundPlayed) {
+                    playerState.bowFullDrawSoundPlayed = true;
+                    if (typeof playBowFullDrawSound === 'function') playBowFullDrawSound();
+                }
+            } else if (playerState.bowCharging) {
+                playerState.bowCharging = false;
+                playerState.bowChargeProgress = 0;
+                playerState.bowFullDrawSoundPlayed = false;
+            }
+
+            const charge = playerState.bowCharging ? (playerState.bowChargeProgress || 0) : 0;
+            const nowSec = performance.now() * 0.001;
+            const adsJitterAmp = (playerState.isAds && playerState.bowCharging && charge > 0) ? charge : 0;
+            const jitterX = adsJitterAmp > 0 ? Math.sin(nowSec * 46) * 0.0028 * adsJitterAmp : 0;
+            const jitterY = adsJitterAmp > 0 ? Math.cos(nowSec * 58) * 0.0022 * adsJitterAmp : 0;
+
+            if (playerState.viewModel) {
+                const pullZ = charge * 0.24;
+                const arrowMesh = playerState.viewModel.getObjectByName('magazine');
+                if (arrowMesh && !isReloading) {
+                    arrowMesh.position.z = pullZ;
+                }
+                const uLimb = playerState.viewModel.getObjectByName('bowUpperLimb');
+                const lLimb = playerState.viewModel.getObjectByName('bowLowerLimb');
+                if (uLimb) uLimb.rotation.x = 0.35 + charge * 0.14;
+                if (lLimb) lLimb.rotation.x = -0.35 - charge * 0.14;
+
+                const uCam = playerState.viewModel.getObjectByName('bowUpperCam');
+                const lCam = playerState.viewModel.getObjectByName('bowLowerCam');
+                if (uCam) uCam.rotation.x = charge * 0.8;
+                if (lCam) lCam.rotation.x = -charge * 0.8;
+
+                const uStr = playerState.viewModel.getObjectByName('bowUpperString');
+                const lStr = playerState.viewModel.getObjectByName('bowLowerString');
+                if (uStr && lStr) {
+                    const dy = 0.38;
+                    const dz = 0.20 + pullZ;
+                    const len = Math.hypot(dy, dz);
+                    const angle = Math.atan2(dz, dy);
+                    const midZ = 0.06 + pullZ * 0.5;
+                    uStr.position.set(0, 0.19, midZ);
+                    uStr.rotation.x = -angle;
+                    uStr.scale.y = len / 0.39;
+                    lStr.position.set(0, -0.19, midZ);
+                    lStr.rotation.x = angle;
+                    lStr.scale.y = len / 0.39;
+                }
+                if (!playerState.isInspecting) {
+                    playerState.viewModel.position.x += jitterX;
+                    playerState.viewModel.position.y += jitterY;
+                    playerState.viewModel.position.z += charge * 0.04;
+                    playerState.viewModel.rotation.z = charge * 0.08 + (adsJitterAmp > 0 ? Math.sin(nowSec * 39) * 0.012 * adsJitterAmp : 0);
+                }
+            }
+
+            // 开镜抖动同步显示拉弓幅度
+            const uiJitterX = adsJitterAmp > 0 ? (Math.sin(nowSec * 46) * 2.6 * adsJitterAmp).toFixed(2) : 0;
+            const uiJitterY = adsJitterAmp > 0 ? (Math.cos(nowSec * 58) * 2.2 * adsJitterAmp).toFixed(2) : 0;
+            bowAdsOverlays.forEach(el => {
+                if (!el) return;
+                if (adsJitterAmp > 0 && !el.classList.contains('hidden')) {
+                    el.style.transform = `translate(${uiJitterX}px, ${uiJitterY}px)`;
+                } else if (el.style.transform) {
+                    el.style.transform = '';
+                }
+            });
+
+            if (bowChargeContainer && bowChargeFill && bowChargeLabel) {
+                if (playerState.bowCharging) {
+                    bowChargeContainer.classList.remove('hidden');
+                    const pct = Math.round(charge * 100);
+                    bowChargeFill.style.width = `${pct}%`;
+                    if (charge >= 0.999) {
+                        bowChargeContainer.classList.add('full-draw');
+                        bowChargeLabel.innerText = '满蓄力 (105 / 315)';
+                    } else {
+                        bowChargeContainer.classList.remove('full-draw');
+                        bowChargeLabel.innerText = `拉弦中 ${pct}%`;
+                    }
+                } else {
+                    bowChargeContainer.classList.add('hidden');
+                    bowChargeContainer.classList.remove('full-draw');
+                }
+            }
+        } else {
+            bowAdsOverlays.forEach(el => {
+                if (el && el.style.transform) el.style.transform = '';
+            });
+            if (playerState.bowCharging) {
+                playerState.bowCharging = false;
+                playerState.bowChargeProgress = 0;
+                playerState.bowFullDrawSoundPlayed = false;
+            }
+            if (bowChargeContainer) {
+                bowChargeContainer.classList.add('hidden');
+                bowChargeContainer.classList.remove('full-draw');
+            }
+        }
     }
     
     // Weapon Inspect Animation

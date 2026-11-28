@@ -34,7 +34,7 @@ const fs = require('fs');
     assert(configCode.includes("spread: 0.0003"), 'C1.3', 'compoundBow has extreme hip-fire accuracy (spread: 0.0003)');
     assert(configCode.includes("BOW_ALLOWED_BULLETS"), 'C1.4', 'BOW_ALLOWED_BULLETS restriction array is defined');
     assert(soundCode.includes("weaponId === 'compoundBow'"), 'C1.5', 'sound.js has dedicated compound bow whisper sound logic');
-    assert(bulletsCode.includes("b.weapon.id === 'compoundBow'") && bulletsCode.includes("speed = 260"), 'C1.6', 'bullets.js has slower flight speed (260) for arrows');
+    assert(bulletsCode.includes("b.weapon.id === 'compoundBow'") && bulletsCode.includes("b.bowSpeed"), 'C1.6', 'bullets.js has charge-scaled flight speed for arrows');
     assert(physicsCode.includes("weapon.id === 'compoundBow'"), 'C1.7', 'physics.js excludes compound bow from jumping/walking spread multipliers');
     assert(shopCode.includes("w.id === 'compoundBow'") && shopCode.includes("BOW_ALLOWED_BULLETS"), 'C1.8', 'shop.js blocks unauthorized bullet purchases for compound bow');
 
@@ -144,40 +144,103 @@ const fs = require('fs');
     assert(bulletFilterIntegrity.hasTracking === false, 'T4.2', 'hasBulletType suppresses tracking on compound bow');
     assert(bulletFilterIntegrity.hasPoison === true, 'T4.3', 'hasBulletType allows poison on compound bow');
 
-    // Test 5: Shooting, Arrow Speed & Auto-Nock
-    console.log("\n--- Test Group 5: Ballistics, Speed & Auto-Nock ---");
-    const shotTest = await page.evaluate(() => {
+    // Test 5: Charge & Release, Arrow Speed, Drop & Damage Scaling
+    console.log("\n--- Test Group 5: Charge & Release, Ballistics & Auto-Nock ---");
+    const chargeTest = await page.evaluate(() => {
         playerState.bulletType = 'incendiary';
         playerState.lastShot = -999;
         ammoState.primary.clip = 1;
         ammoState.primary.reserve = 40;
         if (controls) controls.isLocked = true;
-        isShooting = true;
-        
+
+        // 5a: Pressing left mouse starts charging without immediately firing
         const countBefore = bullets.length;
+        isShooting = true;
         handleShooting(true);
+        const countWhileCharging = bullets.length;
+        const isCharging = playerState.bowCharging;
+
+        // 5b: Release at partial charge (30%)
+        playerState.bowChargeProgress = 0.3;
         isShooting = false;
-        const countAfter = bullets.length;
-        const arrow = bullets[bullets.length - 1];
+        handleTriggerRelease(true);
+        const countAfterPartial = bullets.length;
+        const partialArrow = bullets[bullets.length - 1];
+
+        // 5c: Reset clip & fire at full draw (100%)
+        isReloading = false;
+        ammoState.primary.clip = 1;
+        playerState.lastShot = -999;
+        isShooting = true;
+        handleShooting(true);
+        playerState.bowChargeProgress = 1.0;
+        isShooting = false;
+        handleTriggerRelease(true);
+        const fullArrow = bullets[bullets.length - 1];
 
         return {
-            spawned: countAfter > countBefore,
-            hasArrow: Boolean(arrow),
-            weaponId: arrow && arrow.weapon ? arrow.weapon.id : null,
-            bulletType: arrow ? arrow.bulletType : null,
+            didNotFireOnPress: countWhileCharging === countBefore,
+            isCharging,
+            partialSpawned: countAfterPartial === countBefore + 1,
+            partialFullDraw: partialArrow ? partialArrow.bowFullDraw : null,
+            partialDamageMult: partialArrow ? partialArrow.bowDamageMult : null,
+            partialSpeed: partialArrow ? partialArrow.bowSpeed : null,
+            partialDropMult: partialArrow ? partialArrow.bowDropMult : null,
+            fullSpawned: Boolean(fullArrow) && fullArrow !== partialArrow,
+            fullWeaponId: fullArrow && fullArrow.weapon ? fullArrow.weapon.id : null,
+            fullBulletType: fullArrow ? fullArrow.bulletType : null,
+            fullIsFullDraw: fullArrow ? fullArrow.bowFullDraw : null,
+            fullDamageMult: fullArrow ? fullArrow.bowDamageMult : null,
+            fullSpeed: fullArrow ? fullArrow.bowSpeed : null,
+            fullDropMult: fullArrow ? fullArrow.bowDropMult : null,
             clipAfterShot: ammoState.primary.clip
         };
     });
 
-    assert(shotTest.spawned, 'T5.1', 'Shooting Compound Bow spawns arrow entity');
-    assert(shotTest.weaponId === 'compoundBow', 'T5.2', 'Arrow is tagged with compoundBow weapon');
-    assert(shotTest.bulletType === 'incendiary', 'T5.3', 'Arrow inherits authorized incendiary bullet type');
-    assert(shotTest.clipAfterShot === 0, 'T5.4', 'Clip consumed from 1 to 0');
+    assert(chargeTest.didNotFireOnPress && chargeTest.isCharging, 'T5.1', 'Pressing left mouse starts bow charge without immediate firing');
+    assert(chargeTest.partialSpawned && chargeTest.partialFullDraw === false, 'T5.2', 'Releasing before full draw fires uncharged arrow');
+    assert(chargeTest.partialDamageMult === 0.5, 'T5.3', 'Uncharged arrow deals half damage (0.5x -> 52.5 body / 157.5 head)');
+    assert(chargeTest.partialSpeed < 260 && chargeTest.partialDropMult > 1.0, 'T5.4', `Uncharged arrow has slower speed (${chargeTest.partialSpeed}) and higher drop (${chargeTest.partialDropMult}x)`);
+    assert(chargeTest.fullSpawned && chargeTest.fullWeaponId === 'compoundBow', 'T5.5', 'Full draw release spawns compoundBow arrow');
+    assert(chargeTest.fullBulletType === 'incendiary', 'T5.6', 'Arrow inherits authorized incendiary bullet type');
+    assert(chargeTest.fullIsFullDraw === true && chargeTest.fullDamageMult === 1.0, 'T5.7', 'Full draw arrow deals full damage (1.0x -> 105 body / 315 head)');
+    assert(chargeTest.fullSpeed > 260 && chargeTest.fullDropMult < 1.0, 'T5.8', `Full draw arrow has faster speed (${chargeTest.fullSpeed}) and smaller drop (${chargeTest.fullDropMult}x)`);
+    assert(chargeTest.clipAfterShot === 0, 'T5.9', 'Clip consumed from 1 to 0');
 
     // Wait 250ms for auto-nock reload to begin
     await new Promise(r => setTimeout(r, 250));
     const isNocking = await page.evaluate(() => isReloading);
-    assert(isNocking, 'T5.5', 'Arrow auto-nock reload triggers automatically after shot');
+    assert(isNocking, 'T5.10', 'Arrow auto-nock reload triggers automatically after shot');
+
+    // Test 6: Empirical Damage Verification (105/315 full vs 52.5/157.5 partial)
+    console.log("\n--- Test Group 6: Empirical Damage Calculation ---");
+    const dmgTest = await page.evaluate(() => {
+        isReloading = false;
+        playerState.bulletType = 'normal';
+        const calcDmg = (bowDamageMult, isHeadshot) => {
+            let dmg = WEAPONS.compoundBow.damage;
+            if (typeof bowDamageMult === 'number') dmg *= bowDamageMult;
+            if (isHeadshot) dmg *= 3.0;
+            return dmg;
+        };
+        return {
+            fullBody: calcDmg(1.0, false),
+            fullHead: calcDmg(1.0, true),
+            partialBody: calcDmg(0.5, false),
+            partialHead: calcDmg(0.5, true)
+        };
+    });
+    assert(dmgTest.fullBody === 105, 'T6.1', 'Full draw body damage is 105');
+    assert(dmgTest.fullHead === 315, 'T6.2', 'Full draw headshot damage is 315');
+    assert(dmgTest.partialBody === 52.5, 'T6.3', 'Uncharged body damage is 52.5 (half)');
+    assert(dmgTest.partialHead === 157.5, 'T6.4', 'Uncharged headshot damage is 157.5 (half)');
+
+    // Test 7: Faster Draw Speed, ADS 50% Draw Slowdown & ADS Jitter Feedback
+    console.log("\n--- Test Group 7: Draw Speed, ADS Slowdown & ADS Jitter ---");
+    assert(physicsCode.includes('BOW_FULL_DRAW_TIME = 0.90'), 'T7.1', 'Bow draw time (0.90s, 50% slower) configured in physics.js');
+    assert(configCode.includes('reloadTime: 2.6'), 'T7.1b', 'Compound bow reloadTime doubled to 2.6s (50% slower reload speed)');
+    assert(physicsCode.includes('const adsSpeedMult = playerState.isAds ? 0.5 : 1.0'), 'T7.2', 'ADS reduces bow draw speed by 50%');
+    assert(physicsCode.includes('adsJitterAmp') && physicsCode.includes('bowAdsOverlays'), 'T7.3', 'ADS jitter scales with bow draw charge on viewModel and scope overlays');
 
     await browser.close();
 

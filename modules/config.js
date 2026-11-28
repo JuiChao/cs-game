@@ -335,7 +335,7 @@ const WEAPONS = {
     drone: { id: 'drone', name: '战术无人机 (Drone)', type: 'special', adsSpeed: 8, damage: 150, fireRate: 60, spread: 0, mag: 1, reserve: 0, auto: false, range: 0, color: 0x2c3e50, length: 0.3, killReward: 300 },
     mortar: { id: 'mortar', name: '迫击炮 (Mortar)', type: 'special', adsSpeed: 2, damage: 150, fireRate: 120, spread: 0, mag: 1, reserve: 5, auto: false, range: 0, color: 0x4a5a2a, length: 0.6, killReward: 300, explosionRadius: 50 },
     c4: { id: 'c4', name: 'C4 炸弹', type: 'special', adsSpeed: 8, damage: 500, fireRate: 0, spread: 0, mag: 1, reserve: 0, auto: false, range: 0, color: 0x333333, length: 0.3, killReward: 300 },
-    compoundBow: { id: 'compoundBow', name: '复合弓 (Compound Bow)', type: 'rifle', adsSpeed: 8.5, damage: 105, fireRate: 36, spread: 0.0003, mag: 1, reserve: 40, auto: false, range: 350, color: 0x1f2937, length: 0.9, killReward: 600, reloadTime: 1.3, dropRate: 0.000020 }
+    compoundBow: { id: 'compoundBow', name: '复合弓 (Compound Bow)', type: 'rifle', adsSpeed: 8.5, damage: 105, fireRate: 36, spread: 0.0003, mag: 1, reserve: 40, auto: false, range: 350, color: 0x1f2937, length: 0.9, killReward: 600, reloadTime: 2.6, dropRate: 0.000020 }
 };
 
 // 复合弓允许使用的特定箭矢/子弹类型
