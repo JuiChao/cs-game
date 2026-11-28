@@ -840,7 +840,10 @@ function animate() {
             baseSpread *= laserAdsMult; // 瞄视精度增加 30% (瞄视散布减少30%)
         }
     } else {
-        if (!playerState.isOnGround) {
+        if (weapon.id === 'compoundBow') {
+            // 复合弓：跳跃、走路都不会有后坐与散布增加，腰射精度极高
+            baseSpread *= 0.5;
+        } else if (!playerState.isOnGround) {
             if (weapon.id === 'gatling') {
                 baseSpread *= 5.0 * 0.25;
             } else if (weapon.id === 'smg' || weapon.id === 'shotgun') {
@@ -1014,7 +1017,7 @@ function animate() {
 
             // 自然武器摆动 (Weapon Sway) 与移动晃动 (采用相位累加，杜绝大帧数抖动)
             const horizSpeed = Math.hypot(playerState.velocity.x, playerState.velocity.z);
-            if (horizSpeed > 1.5 && !playerState.isAds) {
+            if (horizSpeed > 1.5 && !playerState.isAds && w.id !== 'compoundBow') {
                 const swaySpeed = Math.min(0.35, 0.14 + horizSpeed * 0.005);
                 const swayAmpX = Math.min(0.025, 0.008 + horizSpeed * 0.0006);
                 const swayAmpY = Math.min(0.02, 0.006 + horizSpeed * 0.0005);

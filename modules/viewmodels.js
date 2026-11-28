@@ -394,6 +394,8 @@ function buildViewModel() {
         playerState.viewModel = TacticalFirearmsComponents.createASH12ViewModel(w);
     } else if (w.id === 'an94' && typeof TacticalFirearmsComponents !== 'undefined' && TacticalFirearmsComponents.createAN94ViewModel) {
         playerState.viewModel = TacticalFirearmsComponents.createAN94ViewModel(w);
+    } else if (w.id === 'compoundBow' && typeof TacticalFirearmsComponents !== 'undefined' && TacticalFirearmsComponents.createCompoundBowViewModel) {
+        playerState.viewModel = TacticalFirearmsComponents.createCompoundBowViewModel(w);
     } else {
         const geo = new THREE.BoxGeometry(0.1, 0.1, w.length);
         const mat = new THREE.MeshStandardMaterial({ color: w.color });

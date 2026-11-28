@@ -17,7 +17,8 @@ const WEAPON_SOUND_KEYS = {
     gatling: 'm249_shoot',
     ash12: 'ash12_shoot',
     an94: 'rifle_shoot',
-    deagle: 'deagle_shoot'
+    deagle: 'deagle_shoot',
+    compoundBow: 'compound_bow_shoot'
 };
 
 // 换弹音效序列: [弹匣退出, 弹匣插入, 拉栓]（时间为换弹时长百分比）
@@ -33,7 +34,8 @@ const RELOAD_SEQUENCES = {
     gatling:  { out: 'reload_m249_out',     in: 'reload_m249_in',     bolt: null,                  boltAt: 1.0 },
     ash12:    { out: 'reload_ash12_out',    in: 'reload_ash12_in',    bolt: null,                  boltAt: 1.0 },
     an94:     { out: 'reload_rifle_out',    in: 'reload_rifle_in',    bolt: 'reload_rifle_bolt',   boltAt: 0.80 },
-    deagle:   { out: 'reload_deagle_out',   in: 'reload_deagle_in',   bolt: null,                  boltAt: 1.0 }
+    deagle:   { out: 'reload_deagle_out',   in: 'reload_deagle_in',   bolt: null,                  boltAt: 1.0 },
+    compoundBow: { out: null, in: null, bolt: null, boltAt: 1.0 }
 };
 
 function base64ToArrayBuffer(b64) {
@@ -96,6 +98,29 @@ function playSound(name, volume = 1.0, rate = 1.0, pan = 0) {
 
 // 玩家开枪音效: 带轻微音调/音量随机变化，连续射击更自然
 function playGunSound(weaponId, worldPos = null) {
+    if (weaponId === 'compoundBow') {
+        // 复合弓：声音几乎没有（超微弱弓弦震颤，极低音量 0.04）
+        if (soundSystemReady && sndCtx) {
+            try {
+                if (sndCtx.state === 'suspended') sndCtx.resume();
+                const osc = sndCtx.createOscillator();
+                const gain = sndCtx.createGain();
+                const now = sndCtx.currentTime;
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(320, now);
+                osc.frequency.exponentialRampToValueAtTime(70, now + 0.07);
+                const isEnemyBow = Boolean(worldPos && camera);
+                gain.gain.setValueAtTime(isEnemyBow ? 0.015 : 0.04, now);
+                gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.07);
+                osc.connect(gain);
+                gain.connect(sndCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.07);
+            } catch (e) {}
+        }
+        return;
+    }
+
     const key = WEAPON_SOUND_KEYS[weaponId];
     if (!key) return;
 

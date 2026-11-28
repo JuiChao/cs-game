@@ -130,11 +130,28 @@ function updateHUD() {
 
     const btDisplay = document.getElementById('bullet-type-display');
     if (btDisplay && typeof BULLET_TYPES !== 'undefined') {
-        const bt = BULLET_TYPES[playerState.bulletType || 'normal'];
-        btDisplay.innerText = bt ? bt.name : '普通子弹';
-        btDisplay.style.color = (playerState.bulletType === 'incendiary') ? '#ff6600' :
-                                (playerState.bulletType === 'poison') ? '#44ff00' :
-                                (playerState.bulletType === 'proximity') ? '#ffaa00' : '#aaa';
+        const isBow = w && w.id === 'compoundBow';
+        const rawBt = playerState.bulletType || 'normal';
+        let effectiveBt = rawBt;
+        if (isBow) {
+            const allowed = (typeof BOW_ALLOWED_BULLETS !== 'undefined') ? BOW_ALLOWED_BULLETS : ['normal', 'proximity', 'incendiary', 'poison', 'freeze', 'light'];
+            if (!allowed.includes(rawBt)) effectiveBt = 'normal';
+        }
+        const bt = BULLET_TYPES[effectiveBt];
+        let name = bt ? bt.name : '普通子弹';
+        if (isBow) {
+            if (rawBt !== effectiveBt) {
+                name = '普通箭矢 (限制弹种)';
+            } else {
+                name = name.replace('子弹', '箭矢');
+            }
+        }
+        btDisplay.innerText = name;
+        btDisplay.style.color = (effectiveBt === 'incendiary') ? '#ff6600' :
+                                (effectiveBt === 'poison') ? '#44ff00' :
+                                (effectiveBt === 'proximity') ? '#ffaa00' :
+                                (effectiveBt === 'freeze') ? '#00e5ff' :
+                                (effectiveBt === 'light') ? '#7dd3fc' : '#aaa';
     }
 
     const fmDisplay = document.getElementById('fire-mode-badge');

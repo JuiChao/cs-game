@@ -413,12 +413,17 @@ function disposeBulletMesh(b) {
 }
 
 function hasBulletType(b, type) {
+    if (b.weapon && b.weapon.id === 'compoundBow') {
+        const allowed = ['normal', 'proximity', 'incendiary', 'poison', 'freeze', 'light'];
+        if (!allowed.includes(type)) return false;
+    }
     if (b.bulletTypes) return b.bulletTypes.includes(type);
     return b.bulletType === type;
 }
 
 function createBullet(start, direction, weapon, shooterInfo) {
     const isShotgun = weapon && weapon.id === 'shotgun';
+    const isGatling = weapon && weapon.id === 'gatling';
     const bt = shooterInfo.bulletType || 'normal';
     const bts = shooterInfo.bulletTypes || null;
     let mat;
@@ -447,8 +452,28 @@ function createBullet(start, direction, weapon, shooterInfo) {
     } else {
         mat = sharedBulletMatYellow;
     }
-    const isGatling = weapon && weapon.id === 'gatling';
-    const mesh = new THREE.Mesh(isGatling ? sharedBulletGeoGatling : sharedBulletGeo, mat);
+    const isBow = weapon && weapon.id === 'compoundBow';
+    let mesh;
+    if (isBow) {
+        mesh = new THREE.Group();
+        const arrowShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.65, 6), new THREE.MeshBasicMaterial({ color: 0x334155 }));
+        arrowShaft.rotation.x = Math.PI / 2;
+        mesh.add(arrowShaft);
+
+        const arrowTip = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.12, 4), mat);
+        arrowTip.rotation.x = Math.PI / 2;
+        arrowTip.position.set(0, 0, 0.38);
+        mesh.add(arrowTip);
+
+        for (let k = 0; k < 3; k++) {
+            const fletch = new THREE.Mesh(new THREE.BoxGeometry(0.002, 0.04, 0.12), new THREE.MeshBasicMaterial({ color: 0x10b981 }));
+            fletch.position.set(0, 0, -0.25);
+            fletch.rotation.z = (k / 3) * Math.PI * 2;
+            mesh.add(fletch);
+        }
+    } else {
+        mesh = new THREE.Mesh(isGatling ? sharedBulletGeoGatling : sharedBulletGeo, mat);
+    }
     mesh.position.copy(start);
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1), direction);
     scene.add(mesh);
@@ -735,6 +760,8 @@ function updateBullets(delta) {
             speed = 1031.25; // marksman
         } else if (b.weapon && b.weapon.id === 'deagle') {
             speed = 685.546875; // deagle
+        } else if (b.weapon && b.weapon.id === 'compoundBow') {
+            speed = 260.0; // 复合弓箭矢飞行速度稍慢
         }
 
         if (hasBulletType(b, 'tracking')) speed *= 0.135; // 追踪子弹: 基础速度的13.5%（原10%，+35%）

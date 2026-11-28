@@ -150,7 +150,7 @@ function buyWeapon(type, cost) {
             if (typeof showKillFeed === 'function') showKillFeed('僵尸无法购买装备！');
             return;
         }
-        const isGun = ['rifle', 'sniper', 'marksman', 'smg', 'mk4', 'shotgun', 'm249', 'gatling', 'flamethrower', 'ash12', 'an94', 'mortar'].includes(type)
+        const isGun = ['rifle', 'sniper', 'marksman', 'smg', 'mk4', 'shotgun', 'm249', 'gatling', 'flamethrower', 'ash12', 'an94', 'mortar', 'compoundBow'].includes(type)
             || ['pistol', 'deagle'].includes(type);
         if (isGun && !zombieState.pending) {
             if (typeof showKillFeed === 'function') showKillFeed('感染爆发后只能补给弹药与投掷物！');
@@ -162,7 +162,7 @@ function buyWeapon(type, cost) {
         cost = Math.floor(cost / 2);
     }
     if (playerCurrency >= cost) {
-        if (type === 'rifle' || type === 'sniper' || type === 'marksman' || type === 'smg' || type === 'mk4' || type === 'shotgun' || type === 'm249' || type === 'gatling' || type === 'flamethrower' || type === 'ash12' || type === 'an94' || type === 'mortar') {
+        if (type === 'rifle' || type === 'sniper' || type === 'marksman' || type === 'smg' || type === 'mk4' || type === 'shotgun' || type === 'm249' || type === 'gatling' || type === 'flamethrower' || type === 'ash12' || type === 'an94' || type === 'mortar' || type === 'compoundBow') {
             playerCurrency -= cost;
             inventory.primary = type;
             const effMag = typeof getEffectiveMag === 'function' ? getEffectiveMag(WEAPONS[type]) : WEAPONS[type].mag;
@@ -500,6 +500,10 @@ function buyBulletType(typeId) {
         }
         if (w.id === 'shotgun' && typeId === 'fragment') {
             if (typeof showKillFeed === 'function') showKillFeed('霰弹枪无法使用破片子弹');
+            return;
+        }
+        if (w.id === 'compoundBow' && (typeof BOW_ALLOWED_BULLETS !== 'undefined' ? !BOW_ALLOWED_BULLETS.includes(typeId) : !['normal', 'proximity', 'incendiary', 'poison', 'freeze', 'light'].includes(typeId))) {
+            if (typeof showKillFeed === 'function') showKillFeed('复合弓不支持该类子弹！仅可使用：定炸引信、燃烧、剧毒、冰冻和轻型');
             return;
         }
     }

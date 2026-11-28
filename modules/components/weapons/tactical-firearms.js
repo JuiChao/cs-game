@@ -637,13 +637,166 @@
         return an94Group;
     }
 
+    /**
+     * Modern Tactical Compound Bow Viewmodel (复合弓)
+     * - Skeletonized carbon fiber/anodized aluminum riser with grip & arrow shelf
+     * - Upper and lower reflex split composite limbs
+     * - Dual CNC aluminum cams (wheels) with track grooves
+     * - Braided high-tension bowstring passing through nocking point
+     * - Multi-pin archery tactical sight with glowing fiber-optic pins
+     * - Carbon stabilizer bar with harmonic dampener
+     * - Nocked arrow with carbon shaft, broadhead hunting tip, and 3-vane fletching (named 'magazine')
+     */
+    function createCompoundBowViewModel(weaponDef) {
+        weaponDef = weaponDef || { length: 0.9, color: 0x1f2937 };
+        const mats = getMaterials();
+
+        const bowGroup = new THREE.Group();
+        bowGroup.name = 'compoundBow';
+
+        const carbonMat = new THREE.MeshStandardMaterial({
+            color: 0x1e242b,
+            metalness: 0.35,
+            roughness: 0.65
+        });
+        const camMat = new THREE.MeshStandardMaterial({
+            color: 0x3b82f6,
+            metalness: 0.85,
+            roughness: 0.25
+        });
+        const stringMat = new THREE.MeshStandardMaterial({
+            color: 0xe2e8f0,
+            metalness: 0.1,
+            roughness: 0.4
+        });
+        const limeFiberMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+        const redFiberMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+        const arrowSteelMat = new THREE.MeshStandardMaterial({
+            color: 0xcfd8dc,
+            metalness: 0.9,
+            roughness: 0.15
+        });
+        const fletchingMat = new THREE.MeshStandardMaterial({
+            color: 0x10b981,
+            metalness: 0.1,
+            roughness: 0.6
+        });
+
+        // 1. Central Riser
+        const riserGrip = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.14, 0.05), mats.polymer);
+        riserGrip.position.set(0, 0, 0.02);
+        bowGroup.add(riserGrip);
+
+        const riserUpper = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.16, 0.04), carbonMat);
+        riserUpper.position.set(0, 0.13, 0.04);
+        riserUpper.rotation.x = -0.15;
+        bowGroup.add(riserUpper);
+
+        const riserLower = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.16, 0.04), carbonMat);
+        riserLower.position.set(0, -0.13, 0.04);
+        riserLower.rotation.x = 0.15;
+        bowGroup.add(riserLower);
+
+        // Arrow shelf on riser
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.018, 0.06), mats.gunmetal);
+        shelf.position.set(-0.025, 0.035, 0.02);
+        bowGroup.add(shelf);
+
+        // 2. Archery Pin Sight on Riser
+        const sightBracket = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.012, 0.02), mats.darkMetal);
+        sightBracket.position.set(-0.04, 0.08, -0.01);
+        bowGroup.add(sightBracket);
+
+        const sightRing = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.003, 8, 16), mats.gunmetal);
+        sightRing.position.set(-0.07, 0.08, -0.01);
+        bowGroup.add(sightRing);
+
+        const pinTop = new THREE.Mesh(new THREE.CylinderGeometry(0.0015, 0.0015, 0.02, 6), limeFiberMat);
+        pinTop.position.set(-0.07, 0.085, -0.01);
+        bowGroup.add(pinTop);
+
+        const pinBottom = new THREE.Mesh(new THREE.CylinderGeometry(0.0015, 0.0015, 0.02, 6), redFiberMat);
+        pinBottom.position.set(-0.07, 0.075, -0.01);
+        bowGroup.add(pinBottom);
+
+        // 3. Carbon Stabilizer Rod
+        const stabRod = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.28, 8), mats.darkMetal);
+        stabRod.rotation.x = Math.PI / 2;
+        stabRod.position.set(0, -0.03, -0.15);
+        bowGroup.add(stabRod);
+
+        const stabDamper = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.04, 12), mats.polymer);
+        stabDamper.rotation.x = Math.PI / 2;
+        stabDamper.position.set(0, -0.03, -0.30);
+        bowGroup.add(stabDamper);
+
+        // 4. Limbs
+        const upperLimb = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.24, 0.025), carbonMat);
+        upperLimb.position.set(0, 0.28, 0.01);
+        upperLimb.rotation.x = 0.35;
+        bowGroup.add(upperLimb);
+
+        const lowerLimb = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.24, 0.025), carbonMat);
+        lowerLimb.position.set(0, -0.28, 0.01);
+        lowerLimb.rotation.x = -0.35;
+        bowGroup.add(lowerLimb);
+
+        // 5. Cams & Pulleys
+        const upperCam = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.016, 16), camMat);
+        upperCam.rotation.z = Math.PI / 2;
+        upperCam.position.set(0, 0.38, -0.04);
+        bowGroup.add(upperCam);
+
+        const lowerCam = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.016, 16), camMat);
+        lowerCam.rotation.z = Math.PI / 2;
+        lowerCam.position.set(0, -0.38, -0.04);
+        bowGroup.add(lowerCam);
+
+        // 6. High-Tension Bowstring
+        const upperString = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.39, 6), stringMat);
+        upperString.position.set(0, 0.19, 0.08);
+        upperString.rotation.x = -0.32;
+        bowGroup.add(upperString);
+
+        const lowerString = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.39, 6), stringMat);
+        lowerString.position.set(0, -0.19, 0.08);
+        lowerString.rotation.x = 0.32;
+        bowGroup.add(lowerString);
+
+        // 7. Arrow (named 'magazine' for reload animation)
+        const arrowGroup = new THREE.Group();
+        arrowGroup.name = 'magazine';
+
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.72, 8), carbonMat);
+        shaft.rotation.x = Math.PI / 2;
+        shaft.position.set(-0.025, 0.035, -0.15);
+        arrowGroup.add(shaft);
+
+        const broadhead = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.065, 4), arrowSteelMat);
+        broadhead.rotation.x = -Math.PI / 2;
+        broadhead.position.set(-0.025, 0.035, -0.52);
+        arrowGroup.add(broadhead);
+
+        for (let i = 0; i < 3; i++) {
+            const vane = new THREE.Mesh(new THREE.BoxGeometry(0.001, 0.022, 0.09), fletchingMat);
+            vane.position.set(-0.025, 0.035, 0.16);
+            vane.rotation.z = (i / 3) * Math.PI * 2;
+            arrowGroup.add(vane);
+        }
+
+        bowGroup.add(arrowGroup);
+
+        return bowGroup;
+    }
+
     const TacticalFirearmsComponents = {
         createP90ViewModel,
         createMK4ViewModel,
         createMarksmanViewModel,
         createM249ViewModel,
         createASH12ViewModel,
-        createAN94ViewModel
+        createAN94ViewModel,
+        createCompoundBowViewModel
     };
 
     root.TacticalFirearmsComponents = TacticalFirearmsComponents;

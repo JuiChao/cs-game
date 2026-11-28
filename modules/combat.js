@@ -124,6 +124,14 @@ function handleShooting(initialClick = false, isRelease = false) {
             return;
         }
         currentAmmo.clip--;
+        if (weapon.id === 'compoundBow' && currentAmmo && currentAmmo.reserve > 0 && currentAmmo.clip <= 0) {
+            setTimeout(() => {
+                const curW = typeof getCurrentWeapon === 'function' ? getCurrentWeapon() : null;
+                if (curW && curW.id === 'compoundBow' && !isReloading) {
+                    handleReload();
+                }
+            }, 120);
+        }
     }
 
     if (inventory.currentSlot === 4) {
@@ -463,12 +471,15 @@ function handleShooting(initialClick = false, isRelease = false) {
         
         // Add spread
         let actualSpread = (currentSpread + 5) / 500;
+        if (weapon.id === 'compoundBow') {
+            actualSpread = 0.0003; // 复合弓腰射极高精度，不受移动和跳跃影响
+        }
         const hasLight = (playerState.bulletType === 'light' || (playerState.bulletStacking && playerState.bulletTypes && playerState.bulletTypes.includes('light')));
         const isStationaryGround = playerState.isOnGround && !moveForward && !moveBackward && !moveLeft && !moveRight;
         if (playerState.isAds) {
             actualSpread = 0;
         } else {
-            if (isStationaryGround) {
+            if (isStationaryGround && weapon.id !== 'compoundBow') {
                 actualSpread *= 0.75; // 所有枪械站立不动腰射散布减小 25%
             }
             if (hasLight) {
@@ -495,8 +506,19 @@ function handleShooting(initialClick = false, isRelease = false) {
         dir.add(up.clone().multiplyScalar(Math.sin(theta) * r));
         dir.normalize();
 
-        let shooterInfo = { team: playerState.team, isPlayer: true, bulletType: playerState.bulletType || 'normal', bulletTypes: playerState.bulletStacking ? playerState.bulletTypes : null };
-        if (isDualBullet && weapon.id !== 'shotgun') {
+        let effBt = playerState.bulletType || 'normal';
+        let effBts = playerState.bulletStacking ? playerState.bulletTypes : null;
+        if (weapon.id === 'compoundBow') {
+            const allowed = (typeof BOW_ALLOWED_BULLETS !== 'undefined') ? BOW_ALLOWED_BULLETS : ['normal', 'proximity', 'incendiary', 'poison', 'freeze', 'light'];
+            if (!allowed.includes(effBt)) effBt = 'normal';
+            if (effBts) {
+                effBts = effBts.filter(t => allowed.includes(t));
+                if (effBts.length === 0) effBts = null;
+            }
+        }
+
+        let shooterInfo = { team: playerState.team, isPlayer: true, bulletType: effBt, bulletTypes: effBts };
+        if (isDualBullet && weapon.id !== 'shotgun' && weapon.id !== 'compoundBow') {
             shooterInfo.divergenceSide = (i === 0 ? 1 : -1);
         }
         createBullet(start, dir, weapon, shooterInfo);
@@ -529,7 +551,12 @@ function handleShooting(initialClick = false, isRelease = false) {
         const pattern = RECOIL_PATTERNS[weapon.id];
         let recoilPitch, recoilYaw;
         
-        if (pattern) {
+        if (weapon.id === 'compoundBow') {
+            // 复合弓：仅在射击后产生短暂极微弱后坐
+            recoilPitch = 0.012;
+            recoilYaw = 0;
+            playerState.cameraShake = Math.min(0.015, (playerState.cameraShake || 0) + 0.002);
+        } else if (pattern) {
             const idx = playerState.recoilPatternIndex || 0;
             const entry = pattern[idx % pattern.length];
             recoilPitch = entry[0];
